@@ -3,11 +3,10 @@
 // =====================================================
 
 // ========== KONFIGURASI SUPABASE ==========
-// GANTI dengan Project URL & Anon Key dari Supabase Anda
 const SUPABASE_URL = 'https://xuenosdjnhutbiyhabtb.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_OKFfxiDvuPEjc_5clc9GBA_tyxag93V';
 
-const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 // ========== STATE ==========
 let currentUser = null;
@@ -20,7 +19,7 @@ let currentFilter = 'all';
 // ========== INIT ==========
 document.addEventListener('DOMContentLoaded', async () => {
   // Cek session
-  const { data: { session } } = await supabase.auth.getSession();
+  const { data: { session } } = await supabaseClient.auth.getSession();
   if (session) {
     currentUser = session.user;
     showApp();
@@ -30,7 +29,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // Auth state listener
-  supabase.auth.onAuthStateChange((event, session) => {
+  supabaseClient.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_IN' && session) {
       currentUser = session.user;
       showApp();
@@ -66,7 +65,7 @@ async function handleLogin(e) {
   btn.textContent = 'Masuk...';
 
   try {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
     if (error) throw error;
     // onAuthStateChange will handle the rest
   } catch (err) {
@@ -80,7 +79,7 @@ async function handleLogin(e) {
 
 async function handleLogout() {
   if (!confirm('Yakin ingin keluar?')) return;
-  await supabase.auth.signOut();
+  await supabaseClient.auth.signOut();
 }
 
 function showLogin() {
@@ -179,7 +178,7 @@ async function loadAllData() {
 }
 
 async function loadAnimals() {
-  const { data, error } = await supabase
+  const { data, error } = await supabaseClient
     .from('animals')
     .select('*, donors(name)')
     .order('created_at', { ascending: false });
@@ -188,7 +187,7 @@ async function loadAnimals() {
 }
 
 async function loadDonors() {
-  const { data, error } = await supabase
+  const { data, error } = await supabaseClient
     .from('donors')
     .select('*')
     .order('created_at', { ascending: false });
@@ -197,7 +196,7 @@ async function loadDonors() {
 }
 
 async function loadSlaughterLogs() {
-  const { data, error } = await supabase
+  const { data, error } = await supabaseClient
     .from('slaughter_logs')
     .select('*, animals(animal_code, animal_type)')
     .order('slaughtered_at', { ascending: false });
@@ -206,7 +205,7 @@ async function loadSlaughterLogs() {
 }
 
 async function loadDistributions() {
-  const { data, error } = await supabase
+  const { data, error } = await supabaseClient
     .from('distributions')
     .select('*, animals(animal_code, animal_type)')
     .order('distributed_at', { ascending: false });
@@ -454,7 +453,7 @@ async function handleAddHewan(e) {
       created_by: currentUser?.id
     };
 
-    const { error } = await supabase.from('animals').insert(payload);
+    const { error } = await supabaseClient.from('animals').insert(payload);
     if (error) throw error;
 
     showToast('Hewan berhasil ditambahkan');
@@ -482,7 +481,7 @@ async function handleAddDonatur(e) {
       created_by: currentUser?.id
     };
 
-    const { error } = await supabase.from('donors').insert(payload);
+    const { error } = await supabaseClient.from('donors').insert(payload);
     if (error) throw error;
 
     showToast('Donatur berhasil ditambahkan');
@@ -510,11 +509,11 @@ async function handleAddSembelih(e) {
       slaughtered_by: currentUser?.id
     };
 
-    const { error } = await supabase.from('slaughter_logs').insert(payload);
+    const { error } = await supabaseClient.from('slaughter_logs').insert(payload);
     if (error) throw error;
 
     // Update status hewan
-    await supabase.from('animals').update({ status: 'selesai_sembelih' }).eq('id', animalId);
+    await supabaseClient.from('animals').update({ status: 'selesai_sembelih' }).eq('id', animalId);
 
     showToast('Penyembelihan berhasil dicatat');
     closeModal('modal-sembelih');
@@ -544,11 +543,11 @@ async function handleAddDistribusi(e) {
       distributed_by: currentUser?.id
     };
 
-    const { error } = await supabase.from('distributions').insert(payload);
+    const { error } = await supabaseClient.from('distributions').insert(payload);
     if (error) throw error;
 
     // Update status hewan
-    await supabase.from('animals').update({ status: 'didistribusi' }).eq('id', animalId);
+    await supabaseClient.from('animals').update({ status: 'didistribusi' }).eq('id', animalId);
 
     showToast('Distribusi berhasil dicatat');
     closeModal('modal-distribusi');
@@ -567,7 +566,7 @@ async function handleAddDistribusi(e) {
 async function updateAnimalStatus(id, status) {
   showLoading(true);
   try {
-    const { error } = await supabase.from('animals').update({ status }).eq('id', id);
+    const { error } = await supabaseClient.from('animals').update({ status }).eq('id', id);
     if (error) throw error;
     showToast('Status diperbarui');
     await loadAnimals();
