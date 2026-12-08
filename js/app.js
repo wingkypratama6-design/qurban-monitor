@@ -170,7 +170,7 @@ async function loadAllData() {
     renderDistribusi();
   } catch (err) {
     console.error(err);
-    showToast('Gagal memuat data');
+    showToast('Gagal memuat data: ' + (err.message || err), 6000);
   } finally {
     showLoading(false);
     lucide.createIcons();
